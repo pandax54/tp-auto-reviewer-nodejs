@@ -1,0 +1,56 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model review {
+  id            String    @id @default(cuid())
+  repoFullName  String // e.g. "pandax54/address-book-api-refac"
+  repoUrl       String
+  invitationId  Int
+  candidateName String // GitHub username of repo owner
+  department    String?
+  status        Status    @default(PENDING)
+  evaluation    String?   @db.Text // The AI review output (markdown)
+  score         Score?
+  errorMessage  String?   @db.Text
+  markdownS3URL String?
+  repoZipS3URL  String?
+  reviewedAt    DateTime?
+  notifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([repoFullName])
+}
+
+
+model prompt_template {
+  id            String    @id @default(cuid())
+  department    String    @unique
+  markdownS3URL String?
+  template      String    @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+
+enum Score {
+  NO
+  NOT_SURE
+  YES
+  STRONG_YES
+}
+
+enum Status {
+  PENDING
+  CLONING
+  REVIEWING
+  COMPLETED
+  FAILED
+  NOTIFIED
+}
