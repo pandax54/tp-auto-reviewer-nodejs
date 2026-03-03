@@ -43,6 +43,21 @@ app.use(async (ctx, next) => {
 
 app.use(bodyParser())
 
+function getTemplateFromUploadedFile(
+  file?: { buffer?: Buffer },
+): string | null {
+  if (!file?.buffer) {
+    return null
+  }
+
+  const template = file.buffer.toString('utf-8').trim()
+  if (!template) {
+    return null
+  }
+
+  return template
+}
+
 // Health check (required for Render)
 router.get('/health', (ctx) => {
   ctx.body = { status: 'ok', timestamp: new Date().toISOString() }
@@ -153,18 +168,24 @@ router.get('/prompt-templates', async (ctx) => {
   ctx.body = await listPromptTemplates()
 })
 
-router.post('/prompt-templates', async (ctx) => {
-  const body = (ctx.request.body ?? {}) as { department?: string; template?: string }
-  if (!body.department || !body.template) {
+router.post('/prompt-templates', upload.single('file'), async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { department?: string }
+  const file = (ctx.request as Koa.Request & { file?: { buffer: Buffer } }).file
+  const template = getTemplateFromUploadedFile(file)
+
+  if (!body.department || !template) {
     ctx.status = 400
-    ctx.body = { error: 'department and template are required' }
+    ctx.body = {
+      error:
+        'department and file are required (multipart/form-data, field name: file)',
+    }
     return
   }
 
   try {
     const created = await createPromptTemplate({
       department: body.department,
-      template: body.template,
+      template,
     })
     ctx.status = 201
     ctx.body = created
@@ -189,17 +210,20 @@ router.get('/prompt-templates/:department', async (ctx) => {
   ctx.body = template
 })
 
-router.put('/prompt-templates/:department', async (ctx) => {
+router.put('/prompt-templates/:department', upload.single('file'), async (ctx) => {
   const department = ctx.params['department']
-  const body = (ctx.request.body ?? {}) as { template?: string }
-  if (!body.template) {
+  const file = (ctx.request as Koa.Request & { file?: { buffer: Buffer } }).file
+  const template = getTemplateFromUploadedFile(file)
+  if (!template) {
     ctx.status = 400
-    ctx.body = { error: 'template is required' }
+    ctx.body = {
+      error: 'file is required (multipart/form-data, field name: file)',
+    }
     return
   }
 
   try {
-    const updated = await updatePromptTemplateByDepartment(department, body.template)
+    const updated = await updatePromptTemplateByDepartment(department, template)
     ctx.body = updated
   } catch (error) {
     ctx.status = 400
@@ -207,20 +231,20 @@ router.put('/prompt-templates/:department', async (ctx) => {
   }
 })
 
-router.put('/prompt-templates/:department/upsert', async (ctx) => {
+router.put('/prompt-templates/:department/upsert', upload.single('file'), async (ctx) => {
   const department = ctx.params['department']
-  const body = (ctx.request.body ?? {}) as { template?: string }
-  if (!body.template) {
+  const file = (ctx.request as Koa.Request & { file?: { buffer: Buffer } }).file
+  const template = getTemplateFromUploadedFile(file)
+  if (!template) {
     ctx.status = 400
-    ctx.body = { error: 'template is required' }
+    ctx.body = {
+      error: 'file is required (multipart/form-data, field name: file)',
+    }
     return
   }
 
   try {
-    const upserted = await upsertPromptTemplateByDepartment(
-      department,
-      body.template,
-    )
+    const upserted = await upsertPromptTemplateByDepartment(department, template)
     ctx.body = upserted
   } catch (error) {
     ctx.status = 400
@@ -234,17 +258,13 @@ router.post(
   async (ctx) => {
     const department = ctx.params['department']
     const file = (ctx.request as Koa.Request & { file?: { buffer: Buffer } }).file
+    const template = getTemplateFromUploadedFile(file)
 
-    if (!file?.buffer) {
+    if (!template) {
       ctx.status = 400
-      ctx.body = { error: 'file is required (multipart/form-data, field name: file)' }
-      return
-    }
-
-    const template = file.buffer.toString('utf-8')
-    if (!template.trim()) {
-      ctx.status = 400
-      ctx.body = { error: 'Uploaded file is empty' }
+      ctx.body = {
+        error: 'file is required (multipart/form-data, field name: file)',
+      }
       return
     }
 

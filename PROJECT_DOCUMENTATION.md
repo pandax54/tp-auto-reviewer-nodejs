@@ -56,10 +56,14 @@ Core env values:
 
 - `GET /prompt-templates`
 - `POST /prompt-templates`
-  - Body: `{ "department": "BE", "template": "..." }`
+  - Body: multipart form-data with `department` and `file` (`.md`)
 - `GET /prompt-templates/:department`
 - `PUT /prompt-templates/:department`
-  - Body: `{ "template": "..." }`
+  - Body: multipart form-data with `file` (`.md`)
+- `PUT /prompt-templates/:department/upsert`
+  - Body: multipart form-data with `file` (`.md`)
+- `POST /prompt-templates/:department/upsert`
+  - Body: multipart form-data with `file` (`.md`)
 - `DELETE /prompt-templates/:department`
 
 ### Departments
@@ -114,12 +118,6 @@ Core env values:
 ## Updating BE template in S3 + DB
 
 Use one call:
-
-- `PUT /prompt-templates/BE/upsert`
-- Body:
-  - `{ "template": "# ...markdown prompt..." }`
-
-Or upload a markdown file directly:
 
 - `POST /prompt-templates/BE/upsert`
 - Content-Type: `multipart/form-data`

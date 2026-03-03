@@ -58,12 +58,56 @@ See `.env.example` for all required variables.
 
 ## API Endpoints
 
-| Method | Path             | Description                  |
-| ------ | ---------------- | ---------------------------- |
-| GET    | `/health`        | Health check                 |
-| GET    | `/reviews`       | List all reviews             |
-| GET    | `/reviews/:id`   | Get review details           |
-| POST   | `/trigger-poll`  | Manually trigger invitation poll |
+### Core
+
+| Method | Path            | Params | Body | Description                      |
+| ------ | --------------- | ------ | ---- | -------------------------------- |
+| GET    | `/health`       | None   | None | Health check                     |
+| GET    | `/reviews`      | None   | None | List all reviews                 |
+| GET    | `/reviews/:id`  | `id`   | None | Get review details               |
+| POST   | `/trigger-poll` | None   | None | Manually trigger invitation poll |
+
+### Review Operations
+
+| Method | Path                             | Params | Body                            | Description                                                          |
+| ------ | -------------------------------- | ------ | ------------------------------- | -------------------------------------------------------------------- |
+| POST   | `/reviews/:id/retry`             | `id`   | optional `{ "department": "BE" }` | Retry a failed review                                                |
+| POST   | `/reviews/:id/resend-email`      | `id`   | None                            | Resend email notification for a review                               |
+| POST   | `/reviews/:id/generate-markdown` | `id`   | None                            | Generate local markdown file for a review                            |
+| GET    | `/reviews/:id/download-markdown` | `id`   | None                            | Download evaluation markdown from S3                                 |
+| GET    | `/reviews/:id/download-zip`      | `id`   | None                            | Download repository zip from S3 (returns local downloaded file path) |
+
+### Prompt Templates
+
+| Method | Path                                  | Params       | Body                                                            | Description                                       |
+| ------ | ------------------------------------- | ------------ | --------------------------------------------------------------- | ------------------------------------------------- |
+| GET    | `/prompt-templates`                   | None         | None                                                            | List all prompt templates                         |
+| POST   | `/prompt-templates`                   | None         | multipart form-data: `department=BE` and `file=@/path/file.md` | Create prompt template                            |
+| GET    | `/prompt-templates/:department`       | `department` | None                                                            | Get prompt template by department                 |
+| PUT    | `/prompt-templates/:department`       | `department` | multipart form-data: `file=@/path/file.md`                     | Update existing prompt template by department     |
+| PUT    | `/prompt-templates/:department/upsert` | `department` | multipart form-data: `file=@/path/file.md`                     | Upsert prompt template (create or update)         |
+| POST   | `/prompt-templates/:department/upsert` | `department` | multipart form-data: `file=@/path/file.md`                     | Upsert prompt template (create or update)         |
+| DELETE | `/prompt-templates/:department`       | `department` | None                                                            | Delete prompt template by department              |
+
+### Departments
+
+| Method | Path           | Params | Body                         | Description                    |
+| ------ | -------------- | ------ | ---------------------------- | ------------------------------ |
+| GET    | `/departments` | None   | None                         | List supported departments     |
+| POST   | `/departments` | None   | `{ "department": "FE" }`     | Add department at runtime      |
+
+### Multipart template upload example
+
+```bash
+curl -X POST 'http://localhost:3008/prompt-templates/BE/upsert' \
+  --form file=@/absolute/path/to/tp-review.md
+```
+
+```bash
+curl -X POST 'http://localhost:3008/prompt-templates' \
+  --form department=BE \
+  --form file=@/absolute/path/to/tp-review.md
+```
 
 ## Testing the Flow
 
